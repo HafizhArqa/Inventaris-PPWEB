@@ -1,8 +1,11 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { api } from "./api";
+import AuthPage from "./AuthPage";
+import { clearSession, getEmail, getToken, UNAUTHORIZED_EVENT } from "./auth";
 import type { Category, Product, ProductInput } from "./types";
 import "./App.css";
+import "./auth.css";
 
 const emptyForm: ProductInput = {
   name: "",
@@ -24,7 +27,13 @@ function toMessage(e: unknown) {
   return e instanceof Error ? e.message : "Terjadi kesalahan";
 }
 
-function App() {
+function Inventory({
+  email,
+  onLogout,
+}: {
+  email: string | null;
+  onLogout: () => void;
+}) {
   const [categories, setCategories] = useState<Category[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
   const [search, setSearch] = useState("");
@@ -134,7 +143,15 @@ function App() {
 
   return (
     <div className="container">
-      <h1>Inventaris Toko</h1>
+      <div className="topbar">
+        <h1>Inventaris Toko</h1>
+        <div className="row">
+          {email && <span className="muted">{email}</span>}
+          <button className="secondary" onClick={onLogout}>
+            Logout
+          </button>
+        </div>
+      </div>
 
       {error && (
         <div className="error">
@@ -336,6 +353,42 @@ function App() {
       </section>
     </div>
   );
+}
+
+function App() {
+  const [token, setToken] = useState<string | null>(getToken);
+  const [email, setEmail] = useState<string | null>(getEmail);
+  const [notice, setNotice] = useState("");
+
+  // api.ts mengirim event ini bila server membalas 401 pada request ber-token
+  useEffect(() => {
+    function handleUnauthorized(e: Event) {
+      setToken(null);
+      setEmail(null);
+      setNotice((e as CustomEvent<string>).detail);
+    }
+    window.addEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+    return () =>
+      window.removeEventListener(UNAUTHORIZED_EVENT, handleUnauthorized);
+  }, []);
+
+  function handleAuthenticated(newToken: string, newEmail: string) {
+    setToken(newToken);
+    setEmail(newEmail);
+    setNotice("");
+  }
+
+  function handleLogout() {
+    clearSession();
+    setToken(null);
+    setEmail(null);
+    setNotice("");
+  }
+
+  if (!token) {
+    return <AuthPage notice={notice} onAuthenticated={handleAuthenticated} />;
+  }
+  return <Inventory email={email} onLogout={handleLogout} />;
 }
 
 export default App;
