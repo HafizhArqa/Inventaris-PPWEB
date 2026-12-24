@@ -127,3 +127,24 @@ POST {{baseUrl}}/auth/login
 Content-Type: application/json
 
 { "email": "budi@example.com", "password": "salah-total" }
+
+### --- MODUL 12: PAGINATION ---
+
+### 19. Daftar produk dengan pagination (skip & take)
+GET {{baseUrl}}/products?skip=0&take=10
+Authorization: Bearer {{login.response.body.accessToken}}
+
+### --- MODUL 13: AI PARSE PRODUCT (GROQ) ---
+
+### 20. AI parse TANPA token -> 401
+POST {{baseUrl}}/ai/parse-product
+Content-Type: application/json
+
+{ "text": "Tambahkan Teh Botol Sosro 450ml, SKU TBS-450, harga 6000, stok 24, kategori Minuman" }
+
+### 21. AI parse DENGAN token -> 201 (butuh GROQ_API_KEY di .env)
+POST {{baseUrl}}/ai/parse-product
+Authorization: Bearer {{login.response.body.accessToken}}
+Content-Type: application/json
+
+{ "text": "Tambahkan Teh Botol Sosro 450ml, SKU TBS-450, harga 6000, stok 24, batas minimum 5, kategori Minuman" }

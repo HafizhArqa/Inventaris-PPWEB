@@ -39,6 +39,7 @@ h2 {
 }
 input,
 select,
+textarea,
 button {
   font: inherit;
   padding: 8px 10px;
@@ -125,6 +126,25 @@ td {
   background: transparent;
   color: inherit;
   border: none;
+}
+.ai-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+.ai-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.85rem;
+}
+.ai-notice {
+  background: #2563eb18;
+  border: 1px solid #2563eb;
+  padding: 8px 12px;
+  border-radius: 8px;
+  margin-bottom: 12px;
+  font-size: 0.9rem;
 }
 @media (max-width: 640px) {
   .grid {

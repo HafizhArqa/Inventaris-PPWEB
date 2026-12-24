@@ -1,9 +1,10 @@
 import { useEffect, useState } from "react";
 import type { FormEvent } from "react";
 import { api } from "./api";
+import AiProductComposer from "./AiProductComposer";
 import AuthPage from "./AuthPage";
 import { clearSession, getEmail, getToken, UNAUTHORIZED_EVENT } from "./auth";
-import type { Category, Product, ProductInput } from "./types";
+import type { Category, ParsedProduct, Product, ProductInput } from "./types";
 import "./App.css";
 import "./auth.css";
 
@@ -43,6 +44,7 @@ function Inventory({
   const [editingId, setEditingId] = useState<string | null>(null);
   const [newCategory, setNewCategory] = useState("");
   const [error, setError] = useState("");
+  const [aiNotice, setAiNotice] = useState("");
 
   async function loadCategories() {
     setCategories(await api.getCategories());
@@ -80,6 +82,7 @@ function Inventory({
       else await api.createProduct(form);
       setForm(emptyForm);
       setEditingId(null);
+      setAiNotice("");
       await Promise.all([loadProducts(), loadCategories()]);
     } catch (err) {
       setError(toMessage(err));
@@ -103,6 +106,32 @@ function Inventory({
   function cancelEdit() {
     setEditingId(null);
     setForm(emptyForm);
+    setAiNotice("");
+  }
+
+  function handleAiParsed(draft: ParsedProduct) {
+    const matchedCategory = draft.categoryName
+      ? categories.find(
+          (c) =>
+            c.name.toLowerCase() === draft.categoryName?.trim().toLowerCase(),
+        )
+      : undefined;
+
+    setEditingId(null);
+    setForm({
+      name: draft.name,
+      sku: draft.sku,
+      description: draft.description ?? "",
+      price: draft.price,
+      stock: draft.stock,
+      minStock: draft.minStock,
+      categoryId: matchedCategory?.id ?? "",
+    });
+    setAiNotice(
+      matchedCategory
+        ? "Draft produk dari AI siap diperiksa. Silakan cek lalu klik Tambah Produk."
+        : `Draft produk dari AI siap diperiksa. Pilih kategori${draft.categoryName ? ` (saran AI: "${draft.categoryName}")` : ""} lalu klik Tambah Produk.`,
+    );
   }
 
   async function handleDeleteProduct(p: Product) {
@@ -186,8 +215,11 @@ function Inventory({
         </div>
       </section>
 
+      <AiProductComposer onParsed={handleAiParsed} />
+
       <section className="card">
         <h2>{editingId ? "Edit Produk" : "Tambah Produk"}</h2>
+        {aiNotice && <div className="ai-notice">{aiNotice}</div>}
         <form className="grid" onSubmit={handleSubmit}>
           <label>
             Nama

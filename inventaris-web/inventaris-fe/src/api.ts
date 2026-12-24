@@ -1,7 +1,9 @@
-import type { Category, Product, ProductInput } from "./types";
+import type { Category, ParsedProduct, Product, ProductInput } from "./types";
 import { clearSession, getToken, UNAUTHORIZED_EVENT } from "./auth";
 
-const BASE_URL = "http://localhost:3001";
+const BASE_URL = (
+  import.meta.env.VITE_API_URL || "http://localhost:3001"
+).replace(/\/+$/, "");
 
 export interface AuthResponse {
   accessToken: string;
@@ -51,6 +53,8 @@ interface ProductFilter {
   search?: string;
   categoryId?: string;
   lowStock?: boolean;
+  skip?: number;
+  take?: number;
 }
 
 export const api = {
@@ -79,9 +83,16 @@ export const api = {
     if (f.search) params.set("search", f.search);
     if (f.categoryId) params.set("categoryId", f.categoryId);
     if (f.lowStock) params.set("lowStock", "true");
+    if (f.skip !== undefined) params.set("skip", String(f.skip));
+    if (f.take !== undefined) params.set("take", String(f.take));
     const qs = params.toString();
     return request<Product[]>(`/products${qs ? `?${qs}` : ""}`);
   },
+  parseProduct: (text: string) =>
+    request<ParsedProduct>("/ai/parse-product", {
+      method: "POST",
+      body: JSON.stringify({ text }),
+    }),
   createProduct: (data: ProductInput) =>
     request<Product>("/products", {
       method: "POST",
