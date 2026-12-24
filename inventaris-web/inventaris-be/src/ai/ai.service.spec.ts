@@ -21,7 +21,7 @@ describe('AiService', () => {
     return module.get<AiService>(AiService);
   }
 
-  it('melempar BadGatewayException saat GROQ_API_KEY belum diset', async () => {
+  it('melempar BadGatewayException saat GEMINI_API_KEY belum diset', async () => {
     const service = await buildService({});
 
     await expect(
@@ -29,28 +29,32 @@ describe('AiService', () => {
     ).rejects.toThrow(BadGatewayException);
   });
 
-  it('mem-parsing respons JSON valid dari Groq API', async () => {
+  it('mem-parsing respons JSON valid dari Gemini API', async () => {
     const service = await buildService({
-      GROQ_API_KEY: 'gsk_test_key',
-      GROQ_MODEL: 'openai/gpt-oss-120b',
+      GEMINI_API_KEY: 'test_gemini_key',
+      GEMINI_MODEL: 'gemini-2.5-flash',
     });
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       json: () =>
         Promise.resolve({
-          choices: [
+          candidates: [
             {
-              message: {
-                content: JSON.stringify({
-                  name: 'Teh Botol Sosro 450ml',
-                  sku: 'tbs-450',
-                  description: 'Minuman teh melati dalam botol',
-                  price: 6000,
-                  stock: 24,
-                  minStock: 5,
-                  categoryName: 'Minuman',
-                }),
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      name: 'Teh Botol Sosro 450ml',
+                      sku: 'tbs-450',
+                      description: 'Minuman teh melati dalam botol',
+                      price: 6000,
+                      stock: 24,
+                      minStock: 5,
+                      categoryName: 'Minuman',
+                    }),
+                  },
+                ],
               },
             },
           ],
@@ -73,24 +77,28 @@ describe('AiService', () => {
   });
 
   it('menerapkan fallback aman bila field dari LLM tidak valid secara semantik', async () => {
-    const service = await buildService({ GROQ_API_KEY: 'gsk_test_key' });
+    const service = await buildService({ GEMINI_API_KEY: 'test_gemini_key' });
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       json: () =>
         Promise.resolve({
-          choices: [
+          candidates: [
             {
-              message: {
-                content: JSON.stringify({
-                  name: '   ',
-                  sku: '',
-                  description: null,
-                  price: -500,
-                  stock: 'bukan-angka',
-                  minStock: -2,
-                  categoryName: '',
-                }),
+              content: {
+                parts: [
+                  {
+                    text: JSON.stringify({
+                      name: '   ',
+                      sku: '',
+                      description: null,
+                      price: -500,
+                      stock: 'bukan-angka',
+                      minStock: -2,
+                      categoryName: '',
+                    }),
+                  },
+                ],
               },
             },
           ],
@@ -110,8 +118,8 @@ describe('AiService', () => {
     });
   });
 
-  it('melempar BadGatewayException saat Groq API membalas error HTTP', async () => {
-    const service = await buildService({ GROQ_API_KEY: 'gsk_test_key' });
+  it('melempar BadGatewayException saat Gemini API membalas error HTTP', async () => {
+    const service = await buildService({ GEMINI_API_KEY: 'test_gemini_key' });
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: false,
@@ -123,14 +131,20 @@ describe('AiService', () => {
     );
   });
 
-  it('melempar BadGatewayException saat konten dari Groq bukan JSON valid', async () => {
-    const service = await buildService({ GROQ_API_KEY: 'gsk_test_key' });
+  it('melempar BadGatewayException saat konten dari Gemini bukan JSON valid', async () => {
+    const service = await buildService({ GEMINI_API_KEY: 'test_gemini_key' });
 
     vi.spyOn(globalThis, 'fetch').mockResolvedValue({
       ok: true,
       json: () =>
         Promise.resolve({
-          choices: [{ message: { content: 'bukan json sama sekali' } }],
+          candidates: [
+            {
+              content: {
+                parts: [{ text: 'bukan json sama sekali' }],
+              },
+            },
+          ],
         }),
     } as Response);
 

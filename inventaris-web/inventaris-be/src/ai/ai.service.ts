@@ -2,10 +2,16 @@ import { BadGatewayException, Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { ParsedProduct } from './interfaces/parsed-product.interface.js';
 
-const GROQ_API_URL = 'https://api.groq.com/openai/v1/chat/completions';
+const GEMINI_API_BASE =
+  'https://generativelanguage.googleapis.com/v1beta/models';
 
-interface GroqChatResponse {
-  choices?: { message?: { content?: string } }[];
+interface GeminiPart {
+  text?: string;
+  thought?: boolean;
+}
+
+interface GeminiResponse {
+  candidates?: { content?: { parts?: GeminiPart[] } }[];
 }
 
 @Injectable()
@@ -15,14 +21,14 @@ export class AiService {
   private readonly model: string;
 
   constructor(private readonly config: ConfigService) {
-    this.apiKey = this.config.get<string>('GROQ_API_KEY')?.trim() || undefined;
+    this.apiKey = this.config.get<string>('GEMINI_API_KEY')?.trim() || undefined;
     this.model =
-      this.config.get<string>('GROQ_MODEL')?.trim() || 'openai/gpt-oss-120b';
+      this.config.get<string>('GEMINI_MODEL')?.trim() || 'gemini-2.5-flash';
   }
 
   async parseProduct(text: string): Promise<ParsedProduct> {
     if (!this.apiKey) {
-      throw new BadGatewayException('GROQ_API_KEY belum diset di server');
+      throw new BadGatewayException('GEMINI_API_KEY belum diset di server');
     }
 
     const systemPrompt = `Kamu adalah asisten inventaris toko yang mengubah kalimat bebas berbahasa Indonesia menjadi data produk terstruktur.
@@ -34,41 +40,52 @@ Aturan:
 - Jika stok tidak disebutkan, gunakan 0.
 - Harga harus bilangan bulat Rupiah (contoh: "15rb" -> 15000).`;
 
+    const url = `${GEMINI_API_BASE}/${encodeURIComponent(this.model)}:generateContent`;
+
     let response: Response;
     try {
-      response = await fetch(GROQ_API_URL, {
+      response = await fetch(url, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          Authorization: `Bearer ${this.apiKey}`,
+          'x-goog-api-key': this.apiKey,
         },
         body: JSON.stringify({
-          model: this.model,
-          messages: [
-            { role: 'system', content: systemPrompt },
-            { role: 'user', content: text },
+          systemInstruction: {
+            parts: [{ text: systemPrompt }],
+          },
+          contents: [
+            {
+              role: 'user',
+              parts: [{ text }],
+            },
           ],
-          response_format: { type: 'json_object' },
-          temperature: 0,
+          generationConfig: {
+            responseMimeType: 'application/json',
+            temperature: 0,
+          },
         }),
       });
     } catch (err) {
       this.logger.error(
-        'Gagal menghubungi Groq API',
+        'Gagal menghubungi Gemini API',
         err instanceof Error ? err.stack : String(err),
       );
       throw new BadGatewayException('Gagal menghubungi layanan AI');
     }
 
     if (!response.ok) {
-      this.logger.error(`Groq API merespons status ${response.status}`);
+      this.logger.error(`Gemini API merespons status ${response.status}`);
       throw new BadGatewayException(
         'Layanan AI sedang bermasalah, coba lagi nanti',
       );
     }
 
-    const body = (await response.json()) as GroqChatResponse;
-    const rawContent = body.choices?.[0]?.message?.content;
+    const body = (await response.json()) as GeminiResponse;
+    const parts = body.candidates?.[0]?.content?.parts ?? [];
+    const rawContent = parts.find(
+      (part) => typeof part.text === 'string' && !part.thought,
+    )?.text;
     if (!rawContent) {
       throw new BadGatewayException('Layanan AI tidak mengembalikan hasil');
     }
@@ -85,7 +102,7 @@ Aturan:
     try {
       parsed = JSON.parse(rawContent) as Record<string, unknown>;
     } catch {
-      this.logger.warn(`Groq membalas JSON tidak valid: ${rawContent}`);
+      this.logger.warn(`Gemini membalas JSON tidak valid: ${rawContent}`);
       throw new BadGatewayException(
         'Layanan AI membalas format yang tidak terduga',
       );

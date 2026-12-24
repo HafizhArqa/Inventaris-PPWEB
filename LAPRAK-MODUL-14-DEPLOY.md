@@ -85,8 +85,8 @@ Seluruh nilai konfigurasi yang sebelumnya hard-coded telah dipindahkan ke enviro
    - `JWT_SECRET` = _(string acak 48 byte, buat dengan `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"`)_
    - `JWT_EXPIRES_IN` = `1d`
    - `CORS_ORIGIN` = `http://localhost:5173` _(sementara, ubah di Langkah D)_
-   - `GROQ_API_KEY` = _(API key dari https://console.groq.com)_
-   - `GROQ_MODEL` = `openai/gpt-oss-120b`
+   - `GEMINI_API_KEY` = _(API key dari Google AI Studio)_
+   - `GEMINI_MODEL` = `gemini-2.5-flash`
 4. Klik **Create Web Service**. Tunggu sampai status **Live**, lalu catat URL backend (mis. `https://inventaris-be-xxxx.onrender.com`).
 
 ### Langkah C — Deploy Frontend ke Vercel

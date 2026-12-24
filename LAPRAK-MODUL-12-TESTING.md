@@ -16,7 +16,7 @@ Backend `inventaris-be` menggunakan **Vitest** (`vitest run`, `vitest run --cove
    - `inventaris-web/inventaris-be/src/products/products.service.spec.ts` (11 test): menguji `findAll` (pagination default & filter ke DB), `findOne` (ditemukan & `NotFoundException`), `create` (sukses, duplikat SKU `P2002` -> `ConflictException`, kategori tidak valid `P2003` -> `BadRequestException`), `update` & `remove` (sukses & `P2025` -> `NotFoundException`).
    - `inventaris-web/inventaris-be/src/categories/categories.service.spec.ts` (10 test): menguji CRUD kategori termasuk proteksi hapus kategori yang masih dipakai produk (`ConflictException` dan memastikan `prisma.category.delete` tidak dipanggil).
    - `inventaris-web/inventaris-be/src/products/products.controller.spec.ts` & `categories.controller.spec.ts` (4 test): memastikan delegasi controller ke service.
-   - `inventaris-web/inventaris-be/src/ai/ai.service.spec.ts` (5 test): menguji `AiService` (validasi API key, parsing JSON Groq, normalisasi/fallback output tidak valid, error HTTP/JSON).
+   - `inventaris-web/inventaris-be/src/ai/ai.service.spec.ts` (5 test): menguji `AiService` (validasi API key, parsing JSON Gemini, normalisasi/fallback output tidak valid, error HTTP/JSON).
 2. **Unit Test dengan Sebagian Dependency Nyata (`AuthService`)**:
    - `inventaris-web/inventaris-be/src/auth/auth.service.spec.ts` (5 test): `PrismaService` dan `JwtService` di-mock, tetapi **`bcrypt` dibiarkan asli** untuk memverifikasi bahwa password benar-benar di-hash (bukan plaintext) dan cocok saat `bcrypt.compare()`.
 3. **E2E Test dengan Supertest**:
@@ -53,8 +53,8 @@ Backend `inventaris-be` menggunakan **Vitest** (`vitest run`, `vitest run --cove
      ✓ findAll mengambil semua kategori beserta jumlah produk  891ms
  ✓ src/products/products.service.spec.ts (11 tests) 996ms
        ✓ memakai pagination default & tanpa filter saat query kosong  876ms
- ✓ src/ai/ai.service.spec.ts (5 tests) 880ms
-     ✓ melempar BadGatewayException saat GROQ_API_KEY belum diset  823ms
+ ✓ src/ai/ai.service.spec.ts (5 tests) 4170ms
+     ✓ melempar BadGatewayException saat GEMINI_API_KEY belum diset  3976ms
  ✓ src/auth/auth.service.spec.ts (5 tests) 1897ms
        ✓ melempar ConflictException saat email sudah terpakai  855ms
        ✓ meng-hash password dengan bcrypt asli & mengembalikan token untuk user baru  347ms
