@@ -273,10 +273,10 @@ ALL NEON END-TO-END CHECKS PASSED!
 ### Screenshot Output
 
 #### 1. Tampilan Halaman Login Web Produksi (Vercel)
-![Screenshot Halaman Login Produksi](./screenshots/deploy-login.png)
+![alt text](image.png)
 
 #### 2. Tampilan Halaman Utama Inventaris Toko Produksi (Vercel + Neon + Gemini AI)
-![Screenshot Halaman Utama Inventaris Produksi](./screenshots/deploy-dashboard.png)
+![alt text](image-1.png)
 
 #### 3. Verifikasi Endpoint Backend Produksi
 ```text
