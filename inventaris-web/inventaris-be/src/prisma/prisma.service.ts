@@ -7,7 +7,11 @@ export class PrismaService
   implements OnModuleInit, OnModuleDestroy
 {
   async onModuleInit() {
-    await this.$connect();
+    // Pada Vercel serverless, biarkan Prisma connect secara lazy saat query pertama
+    // agar cold-start & endpoint /health tidak terblokir saat Neon bangun dari idle.
+    if (!process.env.VERCEL) {
+      await this.$connect();
+    }
   }
   async onModuleDestroy() {
     await this.$disconnect();
